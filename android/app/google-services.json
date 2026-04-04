@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "64894139871",
+    "project_id": "voltspot-6c123",
+    "storage_bucket": "voltspot-6c123.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:64894139871:android:872ed380d04431ebad986a",
+        "android_client_info": {
+          "package_name": "com.example.car_chargers"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA7_PaTd4FF6VEcArPXpmluIKmUqcipL4c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
