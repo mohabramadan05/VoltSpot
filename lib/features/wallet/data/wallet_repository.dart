@@ -38,6 +38,49 @@ class WalletRepository {
     await batch.commit();
   }
 
+  /// Deduct the session cost from the user's wallet and record a transaction.
+  /// Returns the final amount charged (negative, as it is a debit).
+  Future<double> chargeSession({
+    required String userId,
+    required String sessionId,
+    required double energyFeeEgp,
+    required double sessionFeeEgp,
+    required double taxEgp,
+    required double energyKwh,
+    required int durationMinutes,
+    String? stationName,
+  }) async {
+    final totalCharge = energyFeeEgp + sessionFeeEgp + taxEgp;
+    final debit = -totalCharge; // negative = debit in our schema
+
+    final userRef = _client.users.doc(userId);
+    await userRef.update({
+      'wallet_balance': FieldValue.increment(debit),   // debit is negative
+      'total_sessions': FieldValue.increment(1),
+      'total_kwh_used': FieldValue.increment(energyKwh),
+    });
+
+    final txRef = _client.transactions.doc();
+    await txRef.set({
+      'transaction_id': txRef.id,
+      'user_id': userId,
+      'session_id': sessionId,
+      'type': 'charge',
+      'amount_egp': debit,
+      'energy_kwh': energyKwh,
+      'station_name': stationName,
+      'energy_fee_egp': energyFeeEgp,
+      'service_fee_egp': sessionFeeEgp,
+      'tax_egp': taxEgp,
+      'duration_minutes': durationMinutes,
+      'payment_method': 'wallet',
+      'status': 'completed',
+      'created_at': FieldValue.serverTimestamp(),
+    });
+
+    return debit;
+  }
+
   Future<void> topUp({
     required String userId,
     required double amount,

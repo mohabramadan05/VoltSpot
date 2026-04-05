@@ -113,8 +113,11 @@ final paymentMethodsProvider = FutureProvider<List<PaymentMethodModel>>((ref) {
 
 class SessionNotifier extends StateNotifier<AsyncValue<void>> {
   final SessionRepository _repo;
+  final VehicleRepository _vehicleRepo;
+  final WalletRepository _walletRepo;
 
-  SessionNotifier(this._repo) : super(const AsyncData(null));
+  SessionNotifier(this._repo, this._vehicleRepo, this._walletRepo)
+      : super(const AsyncData(null));
 
   Future<String> startSession({
     required String userId,
@@ -126,6 +129,9 @@ class SessionNotifier extends StateNotifier<AsyncValue<void>> {
     required double ratePerKwhEgp,
     required double maxPadOutputKw,
     String chargingMode = 'normal',
+    String chargingType = 'wireless',
+    double serviceTaxPct = 14.0,
+    String? stationName,
   }) async {
     state = const AsyncLoading();
     try {
@@ -139,6 +145,9 @@ class SessionNotifier extends StateNotifier<AsyncValue<void>> {
         ratePerKwhEgp: ratePerKwhEgp,
         maxPadOutputKw: maxPadOutputKw,
         chargingMode: chargingMode,
+        chargingType: chargingType,
+        serviceTaxPct: serviceTaxPct,
+        stationName: stationName,
       );
       state = const AsyncData(null);
       return id;
@@ -162,10 +171,50 @@ class SessionNotifier extends StateNotifier<AsyncValue<void>> {
     await _repo.updateSessionStatus(sessionId, 'active');
   }
 
-  Future<void> stopSession(String sessionId) async {
+  /// All final values are passed in from the live session object to avoid
+  /// a race condition between the simulation's last telemetry write and the
+  /// Firestore read that would otherwise happen here.
+  Future<void> stopSession({
+    required String sessionId,
+    required String userId,
+    required String vehicleId,
+    required double batteryPct,
+    required double batteryCapacityKwh,
+    required double energyKwh,
+    required double energyFeeEgp,
+    required double sessionFeeEgp,
+    required double serviceTaxPct,
+    required int elapsedSeconds,
+    String? stationName,
+  }) async {
     state = const AsyncLoading();
     try {
+      // 1. Mark the session completed in Firestore
       await _repo.updateSessionStatus(sessionId, 'completed');
+
+      // 2. Compute final tax & totals
+      final taxEgp = (energyFeeEgp + sessionFeeEgp) * (serviceTaxPct / 100);
+      final rangeKm = (batteryCapacityKwh * (batteryPct / 100) * 6).roundToDouble();
+
+      // 3. Deduct wallet & write transaction record
+      if (userId.isNotEmpty) {
+        await _walletRepo.chargeSession(
+          userId: userId,
+          sessionId: sessionId,
+          energyFeeEgp: energyFeeEgp,
+          sessionFeeEgp: sessionFeeEgp,
+          taxEgp: taxEgp,
+          energyKwh: energyKwh,
+          durationMinutes: elapsedSeconds ~/ 60,
+          stationName: stationName,
+        );
+      }
+
+      // 4. Write final battery level back to the vehicle doc
+      if (vehicleId.isNotEmpty) {
+        await _vehicleRepo.updateVehicleBattery(vehicleId, batteryPct, rangeKm);
+      }
+
       state = const AsyncData(null);
     } catch (e, st) {
       state = AsyncError(e, st);
@@ -178,5 +227,9 @@ class SessionNotifier extends StateNotifier<AsyncValue<void>> {
 
 final sessionNotifierProvider =
     StateNotifierProvider<SessionNotifier, AsyncValue<void>>(
-  (ref) => SessionNotifier(ref.read(sessionRepositoryProvider)),
+  (ref) => SessionNotifier(
+    ref.read(sessionRepositoryProvider),
+    ref.read(vehicleRepositoryProvider),
+    ref.read(walletRepositoryProvider),
+  ),
 );

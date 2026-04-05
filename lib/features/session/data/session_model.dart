@@ -13,17 +13,17 @@ class SessionModel {
   final double powerKw;
   final double maxPadOutputKw;
   final double batteryCapacityKwh;
+  final String chargingType;
   final double energyDeliveredKwh;
-  final double costSoFarEgp;
+  final double costSoFarEgp;   // energy cost only (excl. session fee & tax)
   final double sessionFeeEgp;
+  final double serviceTaxPct;
   final double estimatedTotalEgp;
   final double ratePerKwhEgp;
   final int minutesRemaining;
   final int elapsedSeconds;
   final DateTime startedAt;
   final DateTime? endedAt;
-
-  // Optional denormalized station name for display
   final String? stationName;
 
   const SessionModel({
@@ -39,9 +39,11 @@ class SessionModel {
     required this.powerKw,
     required this.maxPadOutputKw,
     required this.batteryCapacityKwh,
+    this.chargingType = 'wireless',
     required this.energyDeliveredKwh,
     required this.costSoFarEgp,
     required this.sessionFeeEgp,
+    this.serviceTaxPct = 14.0,
     required this.estimatedTotalEgp,
     required this.ratePerKwhEgp,
     required this.minutesRemaining,
@@ -66,9 +68,11 @@ class SessionModel {
       powerKw: (data['power_kw'] ?? 0).toDouble(),
       maxPadOutputKw: (data['max_pad_output_kw'] ?? 15).toDouble(),
       batteryCapacityKwh: (data['battery_capacity_kwh'] ?? 60.0).toDouble(),
+      chargingType: data['charging_type'] ?? 'wireless',
       energyDeliveredKwh: (data['energy_delivered_kwh'] ?? 0).toDouble(),
       costSoFarEgp: (data['cost_so_far_egp'] ?? 0).toDouble(),
       sessionFeeEgp: (data['session_fee_egp'] ?? 5).toDouble(),
+      serviceTaxPct: (data['service_tax_pct'] ?? 14).toDouble(),
       estimatedTotalEgp: (data['estimated_total_egp'] ?? 0).toDouble(),
       ratePerKwhEgp: (data['rate_per_kwh_egp'] ?? 0).toDouble(),
       minutesRemaining: (data['minutes_remaining'] ?? 0).toInt(),
@@ -89,7 +93,9 @@ class SessionModel {
         'battery_current_pct': batteryCurrentPct,
         'max_pad_output_kw': maxPadOutputKw,
         'battery_capacity_kwh': batteryCapacityKwh,
+        'charging_type': chargingType,
         'session_fee_egp': sessionFeeEgp,
+        'service_tax_pct': serviceTaxPct,
         'rate_per_kwh_egp': ratePerKwhEgp,
         'started_at': Timestamp.fromDate(startedAt),
         'ended_at': endedAt != null ? Timestamp.fromDate(endedAt!) : null,
@@ -98,6 +104,18 @@ class SessionModel {
   bool get isActive => status == 'active';
   bool get isPaused => status == 'paused';
   bool get isCompleted => status == 'completed';
+
+  /// Energy cost + session fee + tax = what the user actually pays
+  double get totalWithTax {
+    final subtotal = costSoFarEgp + sessionFeeEgp;
+    return subtotal * (1 + serviceTaxPct / 100);
+  }
+
+  /// Tax amount in EGP
+  double get taxEgp {
+    final subtotal = costSoFarEgp + sessionFeeEgp;
+    return subtotal * (serviceTaxPct / 100);
+  }
 
   String get elapsedFormatted {
     final h = elapsedSeconds ~/ 3600;

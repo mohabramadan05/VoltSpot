@@ -122,6 +122,9 @@ class _StationDetailViewState extends ConsumerState<_StationDetailView> {
             sessionFeeEgp: 5.0,
             ratePerKwhEgp: widget.station.pricePerKwh,
             maxPadOutputKw: widget.station.powerKw,
+            chargingType: widget.station.chargingType,
+            serviceTaxPct: widget.station.serviceTaxPct,
+            stationName: widget.station.name,
           );
       if (mounted) context.go('/home/session');
     } catch (e) {

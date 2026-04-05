@@ -147,11 +147,14 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView>
       return;
     }
 
-    // Power output based on charging mode
+    // Wireless pads have ~15–20% overhead vs wired direct connection
+    final typeMultiplier = s.chargingType == 'wired' ? 1.0 : 0.82;
+
+    // Power output based on charging mode × type efficiency
     final powerKw = switch (s.chargingMode) {
-      'eco' => 5.0,
-      'fast' => (s.maxPadOutputKw * 0.95).clamp(5.0, s.maxPadOutputKw),
-      _ => (s.maxPadOutputKw * 0.72).clamp(5.0, s.maxPadOutputKw), // normal
+      'eco'  => (s.maxPadOutputKw * 0.35 * typeMultiplier).clamp(2.0, s.maxPadOutputKw),
+      'fast' => (s.maxPadOutputKw * 0.95 * typeMultiplier).clamp(5.0, s.maxPadOutputKw),
+      _      => (s.maxPadOutputKw * 0.68 * typeMultiplier).clamp(3.0, s.maxPadOutputKw),
     };
 
     const tickHours = _tickSeconds / 3600.0;
@@ -169,10 +172,11 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView>
     final tempDelta = 0.05 + (math.Random().nextDouble() * 0.1 - 0.05);
     final newTemp = (s.batteryTempC + tempDelta).clamp(28.0, 45.0);
 
-    // Estimated remaining
+    // Estimated remaining (energy cost to 100% + session fee, then tax on top)
     final remainingKwh = capacity * ((100.0 - newBatteryPct) / 100.0);
-    final estimatedTotal = newCost + s.sessionFeeEgp +
-        (remainingKwh * s.ratePerKwhEgp);
+    final estimatedEnergyTotal = newCost + (remainingKwh * s.ratePerKwhEgp);
+    final estimatedSubtotal = estimatedEnergyTotal + s.sessionFeeEgp;
+    final estimatedTotal = estimatedSubtotal * (1 + s.serviceTaxPct / 100);
     final minutesRemaining =
         powerKw > 0 ? (remainingKwh / powerKw * 60).round() : 0;
 
@@ -223,9 +227,22 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView>
   Future<void> _autoStop(String message, {required bool success}) async {
     if (_isStopping) return;
     _isStopping = true;
-    await ref
-        .read(sessionNotifierProvider.notifier)
-        .stopSession(widget.session.sessionId);
+    _stopSimulation(); // cancel timer before reading final values
+    final s = widget.session;
+    final uid = ref.read(userStreamProvider).valueOrNull?.uid ?? '';
+    await ref.read(sessionNotifierProvider.notifier).stopSession(
+          sessionId: s.sessionId,
+          userId: uid,
+          vehicleId: s.vehicleId,
+          batteryPct: s.batteryCurrentPct,
+          batteryCapacityKwh: s.batteryCapacityKwh,
+          energyKwh: s.energyDeliveredKwh,
+          energyFeeEgp: s.costSoFarEgp,
+          sessionFeeEgp: s.sessionFeeEgp,
+          serviceTaxPct: s.serviceTaxPct,
+          elapsedSeconds: s.elapsedSeconds,
+          stationName: s.stationName,
+        );
     if (mounted) {
       _isStopping = false;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -258,7 +275,8 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView>
             style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
         content: Text(
           'You\'ve charged ${widget.session.energyDeliveredKwh.toStringAsFixed(1)} kWh.\n'
-          'Estimated cost: EGP ${widget.session.estimatedTotalEgp.toStringAsFixed(2)}',
+          'Total charge: EGP ${widget.session.totalWithTax.toStringAsFixed(2)}'
+          ' (incl. ${widget.session.serviceTaxPct.toInt()}% tax)',
           style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
         ),
         actions: [
@@ -275,7 +293,22 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView>
       ),
     );
     if (confirmed == true) {
-      await ref.read(sessionNotifierProvider.notifier).stopSession(widget.session.sessionId);
+      _stopSimulation(); // cancel timer before reading final values
+      final s = widget.session;
+      final uid = ref.read(userStreamProvider).valueOrNull?.uid ?? '';
+      await ref.read(sessionNotifierProvider.notifier).stopSession(
+            sessionId: s.sessionId,
+            userId: uid,
+            vehicleId: s.vehicleId,
+            batteryPct: s.batteryCurrentPct,
+            batteryCapacityKwh: s.batteryCapacityKwh,
+            energyKwh: s.energyDeliveredKwh,
+            energyFeeEgp: s.costSoFarEgp,
+            sessionFeeEgp: s.sessionFeeEgp,
+            serviceTaxPct: s.serviceTaxPct,
+            elapsedSeconds: s.elapsedSeconds,
+            stationName: s.stationName,
+          );
     }
   }
 
@@ -440,7 +473,7 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView>
                     const Divider(height: 16),
                     _LiveRow(label: 'Battery temp', value: '${s.batteryTempC.toInt()}°C'),
                     const Divider(height: 16),
-                    _LiveRow(label: 'Est. total cost', value: 'EGP ${s.estimatedTotalEgp.toStringAsFixed(2)}'),
+                    _LiveRow(label: 'Est. total (incl. tax)', value: 'EGP ${s.estimatedTotalEgp.toStringAsFixed(2)}'),
                     const Divider(height: 16),
                     _LiveRow(label: 'Rate', value: 'EGP ${s.ratePerKwhEgp}/kWh'),
                   ],

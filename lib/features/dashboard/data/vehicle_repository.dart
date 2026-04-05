@@ -48,6 +48,13 @@ class VehicleRepository {
   Future<void> deleteVehicle(String vehicleId) =>
       _client.vehicles.doc(vehicleId).delete();
 
+  Future<void> updateVehicleBattery(String vehicleId, double batteryLevelPct, double rangeKm) =>
+      _client.vehicles.doc(vehicleId).update({
+        'battery_level_pct': batteryLevelPct,
+        'range_km': rangeKm,
+        'last_updated_at': FieldValue.serverTimestamp(),
+      });
+
   Future<void> setActiveVehicle(String userId, String vehicleId) async {
     final snap =
         await _client.vehicles.where('user_id', isEqualTo: userId).get();

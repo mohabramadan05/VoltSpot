@@ -13,7 +13,7 @@ class DashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final userAsync = ref.watch(userStreamProvider);
-    final vehicleAsync = ref.watch(activeVehicleProvider);
+    final vehiclesAsync = ref.watch(userVehiclesProvider);
     final historyAsync = ref.watch(sessionHistoryProvider);
     final activeSession = ref.watch(activeSessionProvider).valueOrNull;
 
@@ -111,24 +111,25 @@ class DashboardScreen extends ConsumerWidget {
                 ),
               ),
 
-            // ── Vehicle Battery ──────────────────────────────────────────────
+            // ── My Vehicles Slider ───────────────────────────────────────────
             SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                child: vehicleAsync.when(
-                  data: (vehicle) => vehicle != null
-                      ? _VehicleCard(
-                          name: vehicle.displayName,
-                          batteryPct: vehicle.batteryLevelPct,
-                          rangeKm: vehicle.rangeKm,
-                          healthPct: vehicle.batteryHealthPct,
-                        )
-                      : _NoPairedVehicle(
+              child: vehiclesAsync.when(
+                data: (vehicles) => vehicles.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                        child: _NoPairedVehicle(
                           onPair: () => _showPairVehicleSheet(context, ref),
                         ),
-                  loading: () => _SkeletonCard(height: 120),
-                  error: (_, _) => const SizedBox(),
+                      )
+                    : _VehiclesSlider(
+                        vehicles: vehicles,
+                        onPair: () => _showPairVehicleSheet(context, ref),
+                      ),
+                loading: () => Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                  child: _SkeletonCard(height: 140),
                 ),
+                error: (_, _) => const SizedBox(),
               ),
             ),
 
@@ -395,103 +396,219 @@ class _ActiveSessionBanner extends StatelessWidget {
   }
 }
 
-// ─── Vehicle Card ─────────────────────────────────────────────────────────────
+// ─── Vehicles Slider ──────────────────────────────────────────────────────────
 
-class _VehicleCard extends StatelessWidget {
-  final String name;
-  final double batteryPct;
-  final double rangeKm;
-  final double healthPct;
+class _VehiclesSlider extends StatefulWidget {
+  final List<VehicleModel> vehicles;
+  final VoidCallback onPair;
 
-  const _VehicleCard({
-    required this.name,
-    required this.batteryPct,
-    required this.rangeKm,
-    required this.healthPct,
-  });
+  const _VehiclesSlider({required this.vehicles, required this.onPair});
+
+  @override
+  State<_VehiclesSlider> createState() => _VehiclesSliderState();
+}
+
+class _VehiclesSliderState extends State<_VehiclesSlider> {
+  final _pageCtrl = PageController(viewportFraction: 0.92);
+  int _current = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Start on the active vehicle
+    final idx = widget.vehicles.indexWhere((v) => v.isActive);
+    if (idx > 0) {
+      _current = idx;
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _pageCtrl.jumpToPage(idx),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _pageCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
+          child: Row(
+            children: [
+              const Text('My Vehicles',
+                  style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700)),
+              const Spacer(),
+              Text('${_current + 1} / ${widget.vehicles.length}',
+                  style: const TextStyle(
+                      color: AppColors.textSecondary, fontSize: 13)),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 172,
+          child: PageView.builder(
+            controller: _pageCtrl,
+            itemCount: widget.vehicles.length,
+            onPageChanged: (i) => setState(() => _current = i),
+            itemBuilder: (_, i) => Padding(
+              padding: EdgeInsets.only(
+                  left: i == 0 ? 20 : 6, right: 6),
+              child: _VehicleSlideCard(vehicle: widget.vehicles[i]),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        // Dot indicators
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(widget.vehicles.length, (i) {
+            final active = i == _current;
+            return AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: active ? 16 : 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: active ? AppColors.primary : AppColors.border,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            );
+          }),
+        ),
+      ],
+    );
+  }
+}
+
+class _VehicleSlideCard extends StatelessWidget {
+  final VehicleModel vehicle;
+
+  const _VehicleSlideCard({required this.vehicle});
 
   Color get _batteryColor {
-    if (batteryPct >= 50) return AppColors.statusAvailable;
-    if (batteryPct >= 20) return AppColors.statusBusy;
+    if (vehicle.batteryLevelPct >= 50) return AppColors.statusAvailable;
+    if (vehicle.batteryLevelPct >= 20) return AppColors.statusBusy;
     return AppColors.statusOffline;
   }
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(
+          color: vehicle.isActive
+              ? AppColors.primary.withValues(alpha: 0.35)
+              : AppColors.border,
+        ),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.electric_car_rounded, color: AppColors.textSecondary, size: 20),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(name,
-                    style: const TextStyle(
-                        color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w600)),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.electric_car_rounded,
+                    color: AppColors.primary, size: 20),
               ),
-              Text('${rangeKm.toInt()} km',
-                  style: const TextStyle(color: AppColors.primary, fontSize: 13, fontWeight: FontWeight.w700)),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text('Battery',
-                            style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-                        Text('${batteryPct.toInt()}%',
-                            style: TextStyle(
-                                color: _batteryColor, fontSize: 12, fontWeight: FontWeight.w700)),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: batteryPct / 100,
-                        backgroundColor: AppColors.border,
-                        valueColor: AlwaysStoppedAnimation<Color>(_batteryColor),
-                        minHeight: 8,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text('Health',
-                            style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-                        Text('${healthPct.toInt()}%',
-                            style: const TextStyle(
-                                color: AppColors.blue, fontSize: 12, fontWeight: FontWeight.w700)),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: healthPct / 100,
-                        backgroundColor: AppColors.border,
-                        valueColor: const AlwaysStoppedAnimation<Color>(AppColors.blue),
-                        minHeight: 8,
-                      ),
-                    ),
+                    Text(vehicle.displayName,
+                        style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis),
+                    Text('${vehicle.batteryCapacityKwh.toInt()} kWh · ${vehicle.rangeKm.toInt()} km',
+                        style: const TextStyle(
+                            color: AppColors.textSecondary, fontSize: 11)),
                   ],
                 ),
               ),
+              if (vehicle.isActive)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text('Active',
+                      style: TextStyle(
+                          color: AppColors.primary,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700)),
+                ),
             ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Battery',
+                  style: const TextStyle(
+                      color: AppColors.textSecondary, fontSize: 12)),
+              Text('${vehicle.batteryLevelPct.toInt()}%',
+                  style: TextStyle(
+                      color: _batteryColor,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700)),
+            ],
+          ),
+          const SizedBox(height: 5),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: vehicle.batteryLevelPct / 100,
+              backgroundColor: AppColors.border,
+              valueColor: AlwaysStoppedAnimation<Color>(_batteryColor),
+              minHeight: 7,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Health',
+                  style: const TextStyle(
+                      color: AppColors.textSecondary, fontSize: 12)),
+              Text('${vehicle.batteryHealthPct.toInt()}%',
+                  style: const TextStyle(
+                      color: AppColors.blue,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700)),
+            ],
+          ),
+          const SizedBox(height: 5),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: vehicle.batteryHealthPct / 100,
+              backgroundColor: AppColors.border,
+              valueColor:
+                  const AlwaysStoppedAnimation<Color>(AppColors.blue),
+              minHeight: 7,
+            ),
           ),
         ],
       ),

@@ -50,6 +50,9 @@ class SessionRepository {
     required double ratePerKwhEgp,
     required double maxPadOutputKw,
     String chargingMode = 'normal',
+    String chargingType = 'wireless',
+    double serviceTaxPct = 14.0,
+    String? stationName,
   }) async {
     final ref = _client.sessions.doc();
     await ref.set({
@@ -59,6 +62,9 @@ class SessionRepository {
       'vehicle_id': vehicleId,
       'status': 'active',
       'charging_mode': chargingMode,
+      'charging_type': chargingType,
+      'service_tax_pct': serviceTaxPct,
+      'station_name': stationName,
       'battery_start_pct': batteryStartPct,
       'battery_current_pct': batteryStartPct,
       'battery_capacity_kwh': batteryCapacityKwh,
@@ -80,6 +86,11 @@ class SessionRepository {
 
   Future<void> updateTelemetry(String sessionId, Map<String, dynamic> fields) =>
       _client.sessions.doc(sessionId).update(fields);
+
+  Future<Map<String, dynamic>?> getSessionDoc(String sessionId) async {
+    final snap = await _client.sessions.doc(sessionId).get();
+    return snap.exists ? snap.data() as Map<String, dynamic> : null;
+  }
 
   Future<void> updateSessionStatus(String sessionId, String status) =>
       _client.sessions.doc(sessionId).update({
