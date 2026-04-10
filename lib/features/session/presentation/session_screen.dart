@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/session_model.dart';
@@ -22,9 +23,9 @@ class SessionScreen extends ConsumerWidget {
         backgroundColor: AppColors.background,
         body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
       ),
-      error: (e, _) => const Scaffold(
+      error: (e, _) => Scaffold(
         backgroundColor: AppColors.background,
-        body: Center(child: Text('Error loading session')),
+        body: Center(child: Text(AppLocalizations.of(context).errorLoadingSession)),
       ),
     );
   }
@@ -58,29 +59,29 @@ class _NoSessionView extends StatelessWidget {
                       color: AppColors.textMuted, size: 48),
                 ),
                 const SizedBox(height: 24),
-                const Text('No Active Session',
-                    style: TextStyle(
+                Text(AppLocalizations.of(context).noActiveSession,
+                    style: const TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
                     )),
                 const SizedBox(height: 10),
-                const Text(
-                  'Find a VoltSpot station and start charging your EV wirelessly.',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 14, height: 1.5),
+                Text(
+                  AppLocalizations.of(context).findVoltSpotStation,
+                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 14, height: 1.5),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 32),
                 ElevatedButton.icon(
                   onPressed: () => context.go('/home/map'),
                   icon: const Icon(Icons.location_on_rounded, size: 18),
-                  label: const Text('Find a Station'),
+                  label: Text(AppLocalizations.of(context).findAStation),
                 ),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   onPressed: () => context.push('/home/session/history'),
                   icon: const Icon(Icons.history_rounded, size: 18),
-                  label: const Text('Session History'),
+                  label: Text(AppLocalizations.of(context).sessionHistory),
                 ),
               ],
             ),
@@ -271,23 +272,25 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView>
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Stop Charging?',
-            style: TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
+        title: Text(AppLocalizations.of(ctx).stopCharging,
+            style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
         content: Text(
-          'You\'ve charged ${widget.session.energyDeliveredKwh.toStringAsFixed(1)} kWh.\n'
-          'Total charge: EGP ${widget.session.totalWithTax.toStringAsFixed(2)}'
-          ' (incl. ${widget.session.serviceTaxPct.toInt()}% tax)',
+          AppLocalizations.of(ctx).stopChargingBody(
+            widget.session.energyDeliveredKwh.toStringAsFixed(1),
+            widget.session.totalWithTax.toStringAsFixed(2),
+            widget.session.serviceTaxPct.toInt().toString(),
+          ),
           style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(ctx).cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text('Stop Session'),
+            child: Text(AppLocalizations.of(ctx).stopSession),
           ),
         ],
       ),
@@ -317,6 +320,7 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final s = widget.session;
     final batteryPct = s.batteryCurrentPct / 100;
     final walletBalance =
@@ -336,12 +340,12 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView>
               // ── Header ────────────────────────────────────────────────────
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Charging Session',
-                            style: TextStyle(
+                        Text(l10n.chargingSessionTitle,
+                            style: const TextStyle(
                               color: AppColors.textPrimary,
                               fontSize: 22,
                               fontWeight: FontWeight.w800,
@@ -378,7 +382,7 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView>
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            s.isActive ? 'Charging' : 'Paused',
+                            s.isActive ? l10n.statusCharging : l10n.statusPaused,
                             style: TextStyle(
                               color: s.isActive ? AppColors.primary : AppColors.statusBusy,
                               fontSize: 12,
@@ -406,17 +410,17 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView>
               // ── Stats Grid ────────────────────────────────────────────────
               Row(
                 children: [
-                  Expanded(child: _StatCard(label: 'Energy', value: '${s.energyDeliveredKwh.toStringAsFixed(1)} kWh', icon: Icons.electric_bolt_rounded, color: AppColors.primary)),
+                  Expanded(child: _StatCard(label: l10n.statEnergy, value: '${s.energyDeliveredKwh.toStringAsFixed(1)} kWh', icon: Icons.electric_bolt_rounded, color: AppColors.primary)),
                   const SizedBox(width: 10),
-                  Expanded(child: _StatCard(label: 'Cost', value: 'EGP ${s.costSoFarEgp.toStringAsFixed(2)}', icon: Icons.payments_rounded, color: AppColors.blue)),
+                  Expanded(child: _StatCard(label: l10n.statCost, value: 'EGP ${s.costSoFarEgp.toStringAsFixed(2)}', icon: Icons.payments_rounded, color: AppColors.blue)),
                 ],
               ),
               const SizedBox(height: 10),
               Row(
                 children: [
-                  Expanded(child: _StatCard(label: 'Elapsed', value: s.elapsedFormatted, icon: Icons.access_time_rounded, color: const Color(0xFFFFB020))),
+                  Expanded(child: _StatCard(label: l10n.statElapsed, value: s.elapsedFormatted, icon: Icons.access_time_rounded, color: const Color(0xFFFFB020))),
                   const SizedBox(width: 10),
-                  Expanded(child: _StatCard(label: 'Remaining', value: '~${s.minutesRemaining}m', icon: Icons.timelapse_rounded, color: const Color(0xFF9B59B6))),
+                  Expanded(child: _StatCard(label: l10n.statRemaining, value: '~${s.minutesRemaining}m', icon: Icons.timelapse_rounded, color: const Color(0xFF9B59B6))),
                 ],
               ),
 
@@ -439,7 +443,7 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView>
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Low wallet balance — EGP ${walletBalance.toStringAsFixed(2)} remaining',
+                          l10n.lowWalletBalance(walletBalance.toStringAsFixed(2)),
                           style: const TextStyle(
                               color: AppColors.error,
                               fontSize: 12,
@@ -463,19 +467,19 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Live Data',
-                        style: TextStyle(
+                    Text(l10n.liveData,
+                        style: const TextStyle(
                             color: AppColors.textPrimary,
                             fontSize: 14,
                             fontWeight: FontWeight.w700)),
                     const SizedBox(height: 12),
-                    _LiveRow(label: 'Power output', value: '${s.powerKw.toStringAsFixed(1)} kW / ${s.maxPadOutputKw.toInt()} kW max'),
+                    _LiveRow(label: l10n.powerOutput, value: '${s.powerKw.toStringAsFixed(1)} kW / ${s.maxPadOutputKw.toInt()} kW max'),
                     const Divider(height: 16),
-                    _LiveRow(label: 'Battery temp', value: '${s.batteryTempC.toInt()}°C'),
+                    _LiveRow(label: l10n.batteryTemp, value: '${s.batteryTempC.toInt()}°C'),
                     const Divider(height: 16),
-                    _LiveRow(label: 'Est. total (incl. tax)', value: 'EGP ${s.estimatedTotalEgp.toStringAsFixed(2)}'),
+                    _LiveRow(label: l10n.estTotalInclTax, value: 'EGP ${s.estimatedTotalEgp.toStringAsFixed(2)}'),
                     const Divider(height: 16),
-                    _LiveRow(label: 'Rate', value: 'EGP ${s.ratePerKwhEgp}/kWh'),
+                    _LiveRow(label: l10n.rate, value: 'EGP ${s.ratePerKwhEgp}/kWh'),
                   ],
                 ),
               ),
@@ -486,8 +490,8 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView>
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Charging Mode',
-                      style: TextStyle(
+                  Text(l10n.chargingMode,
+                      style: const TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 14,
                           fontWeight: FontWeight.w700)),
@@ -495,7 +499,7 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView>
                   Row(
                     children: [
                       _ModeButton(
-                        label: 'Eco',
+                        label: l10n.modeEco,
                         icon: Icons.eco_rounded,
                         color: AppColors.statusAvailable,
                         selected: s.chargingMode == 'eco',
@@ -503,7 +507,7 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView>
                       ),
                       const SizedBox(width: 8),
                       _ModeButton(
-                        label: 'Normal',
+                        label: l10n.modeNormal,
                         icon: Icons.bolt_rounded,
                         color: AppColors.blue,
                         selected: s.chargingMode == 'normal',
@@ -511,7 +515,7 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView>
                       ),
                       const SizedBox(width: 8),
                       _ModeButton(
-                        label: 'Fast',
+                        label: l10n.modeFast,
                         icon: Icons.flash_on_rounded,
                         color: const Color(0xFFFFB020),
                         selected: s.chargingMode == 'fast',
@@ -532,7 +536,7 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView>
                       onPressed: _pauseResume,
                       icon: Icon(s.isActive ? Icons.pause_rounded : Icons.play_arrow_rounded,
                           size: 18),
-                      label: Text(s.isActive ? 'Pause' : 'Resume'),
+                      label: Text(s.isActive ? l10n.pause : l10n.resume),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: s.isActive ? AppColors.statusBusy : AppColors.primary,
                         side: BorderSide(
@@ -545,7 +549,7 @@ class _ActiveSessionViewState extends ConsumerState<_ActiveSessionView>
                     child: ElevatedButton.icon(
                       onPressed: _stop,
                       icon: const Icon(Icons.stop_rounded, size: 18),
-                      label: const Text('Stop'),
+                      label: Text(l10n.stop),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.error,
                         foregroundColor: Colors.white,

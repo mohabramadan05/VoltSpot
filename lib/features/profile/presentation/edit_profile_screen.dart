@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
 
@@ -34,6 +35,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
   Future<void> _save(String uid) async {
     if (!_formKey.currentState!.validate()) return;
+    final l10n = AppLocalizations.of(context);
     setState(() => _loading = true);
     try {
       await ref.read(authRepositoryProvider).updateProfile(uid, {
@@ -42,8 +44,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Profile updated'),
+          SnackBar(
+            content: Text(l10n.profileUpdated),
             backgroundColor: AppColors.statusAvailable,
           ),
         );
@@ -51,9 +53,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       }
     } catch (_) {
       if (mounted) {
+        final l10n2 = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to update profile. Try again.'),
+          SnackBar(
+            content: Text(l10n2.failedUpdateProfile),
             backgroundColor: AppColors.error,
           ),
         );
@@ -65,6 +68,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final userAsync = ref.watch(userStreamProvider);
 
     return Scaffold(
@@ -73,8 +77,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         backgroundColor: AppColors.background,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
-        title: const Text('Edit Profile',
-            style: TextStyle(
+        title: Text(l10n.editProfile,
+            style: const TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 18,
                 fontWeight: FontWeight.w700)),
@@ -126,26 +130,26 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   ),
                   const SizedBox(height: 32),
 
-                  _Label('Display Name'),
+                  _Label(l10n.displayName),
                   const SizedBox(height: 8),
                   TextFormField(
                     controller: _nameCtrl,
                     style: const TextStyle(color: AppColors.textPrimary),
-                    decoration: const InputDecoration(
-                      hintText: 'Your name',
-                      prefixIcon: Icon(Icons.person_outline_rounded,
+                    decoration: InputDecoration(
+                      hintText: l10n.yourName,
+                      prefixIcon: const Icon(Icons.person_outline_rounded,
                           color: AppColors.textMuted, size: 20),
                     ),
                     validator: (v) {
                       if (v == null || v.trim().isEmpty) {
-                        return 'Name is required';
+                        return l10n.nameRequired;
                       }
                       return null;
                     },
                   ),
                   const SizedBox(height: 20),
 
-                  _Label('Email'),
+                  _Label(l10n.email),
                   const SizedBox(height: 8),
                   TextFormField(
                     initialValue: user.email,
@@ -157,12 +161,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text('Email cannot be changed',
-                      style: TextStyle(
+                  Text(l10n.emailCannotBeChanged,
+                      style: const TextStyle(
                           color: AppColors.textMuted, fontSize: 11)),
                   const SizedBox(height: 20),
 
-                  _Label('Phone (optional)'),
+                  _Label(l10n.phoneOptional),
                   const SizedBox(height: 8),
                   TextFormField(
                     controller: _phoneCtrl,
@@ -186,7 +190,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                 strokeWidth: 2,
                                 color: AppColors.background),
                           )
-                        : const Text('Save Changes'),
+                        : Text(l10n.saveChanges),
                   ),
                 ],
               ),

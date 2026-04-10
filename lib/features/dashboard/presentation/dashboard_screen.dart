@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/vehicle_model.dart';
@@ -12,6 +13,7 @@ class DashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final userAsync = ref.watch(userStreamProvider);
     final vehiclesAsync = ref.watch(userVehiclesProvider);
     final historyAsync = ref.watch(sessionHistoryProvider);
@@ -34,7 +36,7 @@ class DashboardScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Hello, ${user?.displayName.split(' ').first ?? 'Driver'} 👋',
+                              'Hello, ${user?.displayName.split(' ').first ?? l10n.driver} 👋',
                               style: const TextStyle(
                                 color: AppColors.textSecondary,
                                 fontSize: 14,
@@ -43,10 +45,10 @@ class DashboardScreen extends ConsumerWidget {
                             const SizedBox(height: 2),
                             Text(
                               user?.membershipTier == 'GOLD'
-                                  ? '⚡ Gold Member'
+                                  ? l10n.goldMember
                                   : user?.membershipTier == 'PRO'
-                                      ? '🔵 Pro Member'
-                                      : 'Free Plan',
+                                      ? l10n.proMember
+                                      : l10n.freePlan,
                               style: const TextStyle(
                                 color: AppColors.textPrimary,
                                 fontSize: 18,
@@ -63,9 +65,9 @@ class DashboardScreen extends ConsumerWidget {
                     GestureDetector(
                       onTap: () {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('No new notifications'),
-                            duration: Duration(seconds: 2),
+                          SnackBar(
+                            content: Text(l10n.noNewNotifications),
+                            duration: const Duration(seconds: 2),
                           ),
                         );
                       },
@@ -140,8 +142,8 @@ class DashboardScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Quick Actions',
-                        style: TextStyle(
+                    Text(l10n.quickActions,
+                        style: const TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -152,7 +154,7 @@ class DashboardScreen extends ConsumerWidget {
                         Expanded(
                           child: _QuickAction(
                             icon: Icons.location_on_rounded,
-                            label: 'Find Station',
+                            label: l10n.findStation,
                             color: AppColors.primary,
                             onTap: () => context.go('/home/map'),
                           ),
@@ -161,7 +163,7 @@ class DashboardScreen extends ConsumerWidget {
                         Expanded(
                           child: _QuickAction(
                             icon: Icons.bolt_rounded,
-                            label: 'My Session',
+                            label: l10n.mySession,
                             color: AppColors.blue,
                             onTap: () => context.go('/home/session'),
                           ),
@@ -170,7 +172,7 @@ class DashboardScreen extends ConsumerWidget {
                         Expanded(
                           child: _QuickAction(
                             icon: Icons.account_balance_wallet_rounded,
-                            label: 'Top Up',
+                            label: l10n.topUp,
                             color: const Color(0xFFFFB020),
                             onTap: () => context.go('/home/wallet'),
                           ),
@@ -188,9 +190,9 @@ class DashboardScreen extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
                 child: Row(
                   children: [
-                    const Expanded(
-                      child: Text('Recent Activity',
-                          style: TextStyle(
+                    Expanded(
+                      child: Text(l10n.recentActivity,
+                          style: const TextStyle(
                             color: AppColors.textPrimary,
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
@@ -198,8 +200,8 @@ class DashboardScreen extends ConsumerWidget {
                     ),
                     GestureDetector(
                       onTap: () => context.push('/home/session/history'),
-                      child: const Text('See All',
-                          style: TextStyle(
+                      child: Text(l10n.seeAll,
+                          style: const TextStyle(
                               color: AppColors.primary,
                               fontSize: 13,
                               fontWeight: FontWeight.w600)),
@@ -213,7 +215,7 @@ class DashboardScreen extends ConsumerWidget {
               data: (sessions) {
                 final recent = sessions.take(5).toList();
                 return recent.isEmpty
-                    ? const SliverToBoxAdapter(child: _EmptyHistory())
+                    ? SliverToBoxAdapter(child: _EmptyHistory())
                     : SliverList(
                         delegate: SliverChildBuilderDelegate(
                           (ctx, i) => Padding(
@@ -251,6 +253,7 @@ class _WalletCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -270,8 +273,8 @@ class _WalletCard extends StatelessWidget {
               const Icon(Icons.account_balance_wallet_rounded,
                   color: AppColors.primary, size: 18),
               const SizedBox(width: 8),
-              const Text('Wallet Balance',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+              Text(l10n.walletBalance,
+                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
               const Spacer(),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -301,13 +304,13 @@ class _WalletCard extends StatelessWidget {
               _StatChip(
                 icon: Icons.bolt_rounded,
                 value: '$totalSessions',
-                label: 'Sessions',
+                label: l10n.sessions,
               ),
               const SizedBox(width: 16),
               _StatChip(
                 icon: Icons.electric_bolt_outlined,
                 value: '${totalKwh.toStringAsFixed(1)} kWh',
-                label: 'Total Energy',
+                label: l10n.totalEnergy,
               ),
             ],
           ),
@@ -353,6 +356,7 @@ class _ActiveSessionBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return GestureDetector(
       onTap: () => context.go('/home/session'),
       child: Container(
@@ -378,8 +382,8 @@ class _ActiveSessionBanner extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Active Charging Session',
-                      style: TextStyle(
+                  Text(l10n.activeChargingSession,
+                      style: const TextStyle(
                           color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w700)),
                   Text(
                     '${session.batteryCurrentPct.toInt()}% • ${session.energyDeliveredKwh.toStringAsFixed(1)} kWh • ${session.elapsedFormatted}',
@@ -415,7 +419,6 @@ class _VehiclesSliderState extends State<_VehiclesSlider> {
   @override
   void initState() {
     super.initState();
-    // Start on the active vehicle
     final idx = widget.vehicles.indexWhere((v) => v.isActive);
     if (idx > 0) {
       _current = idx;
@@ -433,6 +436,7 @@ class _VehiclesSliderState extends State<_VehiclesSlider> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -440,8 +444,8 @@ class _VehiclesSliderState extends State<_VehiclesSlider> {
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
           child: Row(
             children: [
-              const Text('My Vehicles',
-                  style: TextStyle(
+              Text(l10n.myVehicles,
+                  style: const TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 16,
                       fontWeight: FontWeight.w700)),
@@ -466,7 +470,6 @@ class _VehiclesSliderState extends State<_VehiclesSlider> {
           ),
         ),
         const SizedBox(height: 8),
-        // Dot indicators
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: List.generate(widget.vehicles.length, (i) {
@@ -501,6 +504,7 @@ class _VehicleSlideCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -553,8 +557,8 @@ class _VehicleSlideCard extends StatelessWidget {
                     color: AppColors.primary.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Text('Active',
-                      style: TextStyle(
+                  child: Text(l10n.active,
+                      style: const TextStyle(
                           color: AppColors.primary,
                           fontSize: 10,
                           fontWeight: FontWeight.w700)),
@@ -565,7 +569,7 @@ class _VehicleSlideCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Battery',
+              Text(l10n.battery,
                   style: const TextStyle(
                       color: AppColors.textSecondary, fontSize: 12)),
               Text('${vehicle.batteryLevelPct.toInt()}%',
@@ -589,7 +593,7 @@ class _VehicleSlideCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Health',
+              Text(l10n.health,
                   style: const TextStyle(
                       color: AppColors.textSecondary, fontSize: 12)),
               Text('${vehicle.batteryHealthPct.toInt()}%',
@@ -623,6 +627,7 @@ class _NoPairedVehicle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -634,15 +639,15 @@ class _NoPairedVehicle extends StatelessWidget {
         children: [
           const Icon(Icons.electric_car_outlined, color: AppColors.textMuted, size: 28),
           const SizedBox(width: 14),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('No Vehicle Paired',
-                    style: TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w600)),
-                SizedBox(height: 2),
-                Text('Pair your EV to track battery & range',
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                Text(l10n.noVehiclePaired,
+                    style: const TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                Text(l10n.pairYourEv,
+                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
               ],
             ),
           ),
@@ -654,8 +659,8 @@ class _NoPairedVehicle extends StatelessWidget {
                 color: AppColors.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Text('Pair',
-                  style: TextStyle(color: AppColors.primary, fontSize: 13, fontWeight: FontWeight.w700)),
+              child: Text(l10n.pair,
+                  style: const TextStyle(color: AppColors.primary, fontSize: 13, fontWeight: FontWeight.w700)),
             ),
           ),
         ],
@@ -705,6 +710,7 @@ class _PairVehicleSheetState extends ConsumerState<_PairVehicleSheet> {
   }
 
   Future<void> _save() async {
+    final l10n = AppLocalizations.of(context);
     final make = _makeCtrl.text.trim();
     final model = _modelCtrl.text.trim();
     final year = int.tryParse(_yearCtrl.text.trim());
@@ -715,7 +721,7 @@ class _PairVehicleSheetState extends ConsumerState<_PairVehicleSheet> {
         (double.tryParse(_healthCtrl.text.trim()) ?? 100.0).clamp(0, 100).toDouble();
 
     if (make.isEmpty || model.isEmpty || year == null || capacity == null) {
-      setState(() => _error = 'Please fill in all fields correctly.');
+      setState(() => _error = l10n.fillAllFields);
       return;
     }
 
@@ -746,7 +752,7 @@ class _PairVehicleSheetState extends ConsumerState<_PairVehicleSheet> {
 
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      setState(() => _error = 'Failed to pair vehicle. Please try again.');
+      setState(() => _error = l10n.failedToPairVehicle);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -754,6 +760,7 @@ class _PairVehicleSheetState extends ConsumerState<_PairVehicleSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(
           20, 16, 20, MediaQuery.of(context).viewInsets.bottom + 32),
@@ -772,14 +779,14 @@ class _PairVehicleSheetState extends ConsumerState<_PairVehicleSheet> {
             ),
           ),
           const SizedBox(height: 20),
-          const Text('Pair Your Vehicle',
-              style: TextStyle(
+          Text(l10n.pairYourVehicle,
+              style: const TextStyle(
                   color: AppColors.textPrimary,
                   fontSize: 18,
                   fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
-          const Text('Enter your EV details to track battery & range',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+          Text(l10n.enterEvDetails,
+              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
           const SizedBox(height: 20),
           if (_error != null) ...[
             Container(
@@ -799,8 +806,8 @@ class _PairVehicleSheetState extends ConsumerState<_PairVehicleSheet> {
                 child: TextField(
                   controller: _makeCtrl,
                   style: const TextStyle(color: AppColors.textPrimary),
-                  decoration: const InputDecoration(
-                    labelText: 'Make',
+                  decoration: InputDecoration(
+                    labelText: l10n.vehicleMake,
                     hintText: 'e.g. Tesla',
                   ),
                 ),
@@ -810,8 +817,8 @@ class _PairVehicleSheetState extends ConsumerState<_PairVehicleSheet> {
                 child: TextField(
                   controller: _modelCtrl,
                   style: const TextStyle(color: AppColors.textPrimary),
-                  decoration: const InputDecoration(
-                    labelText: 'Model',
+                  decoration: InputDecoration(
+                    labelText: l10n.vehicleModel,
                     hintText: 'e.g. Model 3',
                   ),
                 ),
@@ -826,8 +833,8 @@ class _PairVehicleSheetState extends ConsumerState<_PairVehicleSheet> {
                   controller: _yearCtrl,
                   keyboardType: TextInputType.number,
                   style: const TextStyle(color: AppColors.textPrimary),
-                  decoration: const InputDecoration(
-                    labelText: 'Year',
+                  decoration: InputDecoration(
+                    labelText: l10n.vehicleYear,
                     hintText: '2023',
                   ),
                 ),
@@ -838,8 +845,8 @@ class _PairVehicleSheetState extends ConsumerState<_PairVehicleSheet> {
                   controller: _capacityCtrl,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: AppColors.textPrimary),
-                  decoration: const InputDecoration(
-                    labelText: 'Battery (kWh)',
+                  decoration: InputDecoration(
+                    labelText: l10n.batteryKwh,
                     hintText: '75',
                   ),
                 ),
@@ -854,8 +861,8 @@ class _PairVehicleSheetState extends ConsumerState<_PairVehicleSheet> {
                   controller: _batteryLevelCtrl,
                   keyboardType: TextInputType.number,
                   style: const TextStyle(color: AppColors.textPrimary),
-                  decoration: const InputDecoration(
-                    labelText: 'Battery Level (%)',
+                  decoration: InputDecoration(
+                    labelText: l10n.batteryLevelPct,
                     hintText: '80',
                   ),
                 ),
@@ -866,8 +873,8 @@ class _PairVehicleSheetState extends ConsumerState<_PairVehicleSheet> {
                   controller: _healthCtrl,
                   keyboardType: TextInputType.number,
                   style: const TextStyle(color: AppColors.textPrimary),
-                  decoration: const InputDecoration(
-                    labelText: 'Health (%)',
+                  decoration: InputDecoration(
+                    labelText: l10n.healthPct,
                     hintText: '100',
                   ),
                 ),
@@ -884,7 +891,7 @@ class _PairVehicleSheetState extends ConsumerState<_PairVehicleSheet> {
                     child: CircularProgressIndicator(
                         strokeWidth: 2, color: AppColors.background),
                   )
-                : const Text('Pair Vehicle'),
+                : Text(l10n.pairVehicle),
           ),
         ],
       ),
@@ -940,6 +947,7 @@ class _SessionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final fmt = DateFormat('MMM d, HH:mm');
     return Container(
       padding: const EdgeInsets.all(14),
@@ -965,7 +973,7 @@ class _SessionTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  session.stationName ?? 'Charging Session',
+                  session.stationName ?? l10n.chargingSession,
                   style: const TextStyle(
                       color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w600),
                 ),
@@ -1005,6 +1013,7 @@ class _EmptyHistory extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: Center(
@@ -1020,11 +1029,11 @@ class _EmptyHistory extends StatelessWidget {
               child: const Icon(Icons.history_rounded, color: AppColors.textMuted, size: 28),
             ),
             const SizedBox(height: 12),
-            const Text('No sessions yet',
-                style: TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w600)),
+            Text(l10n.noSessionsYet,
+                style: const TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
-            const Text('Find a station and start your first charge',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+            Text(l10n.findStationAndStart,
+                style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
                 textAlign: TextAlign.center),
           ],
         ),

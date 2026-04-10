@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/services/biometric_service.dart';
 import '../../../core/theme/app_theme.dart';
@@ -10,7 +11,10 @@ class ProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final userAsync = ref.watch(userStreamProvider);
+    final locale = ref.watch(localeProvider);
+    final isArabic = locale.languageCode == 'ar';
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -23,9 +27,9 @@ class ProfileScreen extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
                 child: Row(
                   children: [
-                    const Expanded(
-                      child: Text('Profile',
-                          style: TextStyle(
+                    Expanded(
+                      child: Text(l10n.profile,
+                          style: const TextStyle(
                             color: AppColors.textPrimary,
                             fontSize: 24,
                             fontWeight: FontWeight.w800,
@@ -142,7 +146,7 @@ class ProfileScreen extends ConsumerWidget {
                             Expanded(
                               child: _MiniStat(
                                 value: user.totalSessions.toString(),
-                                label: 'Sessions',
+                                label: l10n.sessions,
                                 icon: Icons.bolt_rounded,
                               ),
                             ),
@@ -150,7 +154,7 @@ class ProfileScreen extends ConsumerWidget {
                             Expanded(
                               child: _MiniStat(
                                 value: '${user.totalKwhUsed.toStringAsFixed(0)} kWh',
-                                label: 'Total Energy',
+                                label: l10n.totalEnergy,
                                 icon: Icons.electric_bolt_outlined,
                               ),
                             ),
@@ -158,7 +162,7 @@ class ProfileScreen extends ConsumerWidget {
                             Expanded(
                               child: _MiniStat(
                                 value: 'EGP ${user.walletBalance.toStringAsFixed(0)}',
-                                label: 'Balance',
+                                label: l10n.balance,
                                 icon: Icons.account_balance_wallet_rounded,
                               ),
                             ),
@@ -170,12 +174,12 @@ class ProfileScreen extends ConsumerWidget {
               ),
 
               // ── Account Settings ─────────────────────────────────────────
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 24, 20, 10),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: Text('Account',
-                      style: TextStyle(
+                  child: Text(l10n.account,
+                      style: const TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -186,24 +190,24 @@ class ProfileScreen extends ConsumerWidget {
                 items: [
                   _SettingsTile(
                     icon: Icons.person_outline_rounded,
-                    label: 'Edit Profile',
+                    label: l10n.editProfile,
                     onTap: () => context.push('/home/profile/edit'),
                   ),
                   _SettingsTile(
                     icon: Icons.electric_car_outlined,
-                    label: 'My Vehicles',
+                    label: l10n.myVehicles,
                     onTap: () => context.push('/home/profile/vehicles'),
                   ),
                 ],
               ),
 
               // ── Preferences ──────────────────────────────────────────────
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 20, 20, 10),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: Text('Preferences',
-                      style: TextStyle(
+                  child: Text(l10n.preferences,
+                      style: const TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -225,7 +229,7 @@ class ProfileScreen extends ConsumerWidget {
                             children: [
                               _SwitchTile(
                                 icon: Icons.notifications_outlined,
-                                label: 'Smart Notifications',
+                                label: l10n.smartNotifications,
                                 value: user.smartNotifications,
                                 onChanged: (v) => ref
                                     .read(authRepositoryProvider)
@@ -235,7 +239,7 @@ class ProfileScreen extends ConsumerWidget {
                               const Divider(height: 1, indent: 54),
                               _SwitchTile(
                                 icon: Icons.fingerprint_rounded,
-                                label: 'Biometric Login',
+                                label: l10n.biometricLogin,
                                 value: user.biometricLogin,
                                 onChanged: (v) async {
                                   await ref
@@ -253,29 +257,54 @@ class ProfileScreen extends ConsumerWidget {
                 error: (_, _) => const SizedBox(),
               ),
 
-              // ── App Info ─────────────────────────────────────────────────
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 20, 20, 10),
+              // ── App ──────────────────────────────────────────────────────
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: Text('App',
-                      style: TextStyle(
+                  child: Text(l10n.appSection,
+                      style: const TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           letterSpacing: 0.5)),
                 ),
               ),
-              _SettingsGroup(
-                items: [
-                  _SettingsTile(
-                      icon: Icons.info_outline_rounded,
-                      label: 'App Version',
-                      trailing: const Text('1.0.0',
-                          style: TextStyle(
-                              color: AppColors.textMuted, fontSize: 13)),
-                      onTap: () {}),
-                ],
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.card,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Column(
+                    children: [
+                      // ── Language Toggle ──────────────────────────────────
+                      ListTile(
+                        leading: const Icon(Icons.language_rounded,
+                            color: AppColors.textSecondary, size: 20),
+                        title: Text(l10n.language,
+                            style: const TextStyle(
+                                color: AppColors.textPrimary, fontSize: 14)),
+                        trailing: _LanguageToggle(isArabic: isArabic),
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                        minLeadingWidth: 24,
+                      ),
+                      const Divider(height: 1, indent: 54),
+                      // ── App Version ──────────────────────────────────────
+                      _SettingsTile(
+                        icon: Icons.info_outline_rounded,
+                        label: l10n.appVersion,
+                        trailing: const Text('1.0.0',
+                            style: TextStyle(
+                                color: AppColors.textMuted, fontSize: 13)),
+                        onTap: () {},
+                      ),
+                    ],
+                  ),
+                ),
               ),
 
               const SizedBox(height: 40),
@@ -287,20 +316,21 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   void _showSignOutDialog(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Sign Out',
-            style: TextStyle(
+        title: Text(l10n.signOut,
+            style: const TextStyle(
                 color: AppColors.textPrimary, fontWeight: FontWeight.w700)),
-        content: const Text('Are you sure you want to sign out?',
-            style: TextStyle(color: AppColors.textSecondary)),
+        content: Text(l10n.areYouSureSignOut,
+            style: const TextStyle(color: AppColors.textSecondary)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(l10n.cancel),
           ),
           TextButton(
             onPressed: () async {
@@ -309,9 +339,67 @@ class ProfileScreen extends ConsumerWidget {
               if (context.mounted) context.go('/login');
             },
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text('Sign Out'),
+            child: Text(l10n.signOut),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ─── Language Toggle ──────────────────────────────────────────────────────────
+
+class _LanguageToggle extends ConsumerWidget {
+  final bool isArabic;
+  const _LanguageToggle({required this.isArabic});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return GestureDetector(
+      onTap: () {
+        final next = isArabic ? const Locale('en') : const Locale('ar');
+        ref.read(localeProvider.notifier).state = next;
+      },
+      child: Container(
+        padding: const EdgeInsets.all(3),
+        decoration: BoxDecoration(
+          color: AppColors.border,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _LangChip(label: 'EN', selected: !isArabic),
+            const SizedBox(width: 2),
+            _LangChip(label: 'ع', selected: isArabic),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LangChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  const _LangChip({required this.label, required this.selected});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      decoration: BoxDecoration(
+        color: selected ? AppColors.primary : Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: selected ? AppColors.background : AppColors.textMuted,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

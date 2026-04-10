@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/wallet_models.dart';
@@ -32,6 +33,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final userAsync = ref.watch(userStreamProvider);
     final txAsync = ref.watch(transactionsProvider);
 
@@ -42,11 +44,11 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
           controller: _scrollCtrl,
           slivers: [
             // ── Header ───────────────────────────────────────────────────────
-            const SliverToBoxAdapter(
+            SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(20, 20, 20, 0),
-                child: Text('Wallet',
-                    style: TextStyle(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                child: Text(l10n.wallet,
+                    style: const TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
@@ -80,8 +82,8 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
               child: Padding(
                 key: _txKey,
                 padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
-                child: const Text('Transaction History',
-                    style: TextStyle(
+                child: Text(l10n.transactionHistory,
+                    style: const TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -130,6 +132,7 @@ class _BalanceCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
@@ -144,8 +147,8 @@ class _BalanceCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Available Balance',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+          Text(l10n.availableBalance,
+              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
           const SizedBox(height: 8),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -173,7 +176,7 @@ class _BalanceCard extends ConsumerWidget {
               Expanded(
                 child: _WalletAction(
                   icon: Icons.add_rounded,
-                  label: 'Top Up',
+                  label: l10n.topUp,
                   onTap: () => _showTopUpSheet(context, ref),
                 ),
               ),
@@ -181,7 +184,7 @@ class _BalanceCard extends ConsumerWidget {
               Expanded(
                 child: _WalletAction(
                   icon: Icons.history_rounded,
-                  label: 'History',
+                  label: l10n.history,
                   onTap: onScrollToHistory,
                 ),
               ),
@@ -257,6 +260,7 @@ class _TopUpSheetState extends ConsumerState<_TopUpSheet> {
   final _amounts = [50.0, 100.0, 200.0, 500.0];
 
   Future<void> _topUp() async {
+    final l10n = AppLocalizations.of(context);
     setState(() { _loading = true; _error = null; });
     try {
       await ref.read(walletRepositoryProvider).topUp(
@@ -268,14 +272,13 @@ class _TopUpSheetState extends ConsumerState<_TopUpSheet> {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-                'EGP ${_amount.toInt()} added to your wallet!'),
+            content: Text('EGP ${_amount.toInt()} added to your wallet!'),
             backgroundColor: AppColors.statusAvailable,
           ),
         );
       }
     } catch (e) {
-      setState(() => _error = 'Top up failed. Please try again.');
+      setState(() => _error = l10n.topUpFailed);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -283,6 +286,7 @@ class _TopUpSheetState extends ConsumerState<_TopUpSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(
           20, 16, 20, MediaQuery.of(context).viewInsets.bottom + 32),
@@ -301,14 +305,14 @@ class _TopUpSheetState extends ConsumerState<_TopUpSheet> {
             ),
           ),
           const SizedBox(height: 20),
-          const Text('Top Up Wallet',
-              style: TextStyle(
+          Text(l10n.topUpWallet,
+              style: const TextStyle(
                   color: AppColors.textPrimary,
                   fontSize: 18,
                   fontWeight: FontWeight.w700)),
           const SizedBox(height: 20),
-          const Text('Select amount',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+          Text(l10n.selectAmount,
+              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
           const SizedBox(height: 10),
           Row(
             children: _amounts
@@ -399,6 +403,7 @@ class _TransactionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -423,7 +428,7 @@ class _TransactionTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  tx.stationName ?? (tx.isTopup ? 'Wallet Top Up' : 'Charging Session'),
+                  tx.stationName ?? (tx.isTopup ? l10n.walletTopUp : l10n.chargingSession),
                   style: const TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 13,
@@ -487,6 +492,7 @@ class _EmptyTransactions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 32),
       child: Center(
@@ -502,14 +508,14 @@ class _EmptyTransactions extends StatelessWidget {
                   color: AppColors.textMuted, size: 28),
             ),
             const SizedBox(height: 12),
-            const Text('No transactions yet',
-                style: TextStyle(
+            Text(l10n.noTransactionsYet,
+                style: const TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 14,
                     fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
-            const Text('Your charging history will appear here',
-                style: TextStyle(
+            Text(l10n.chargingHistoryHere,
+                style: const TextStyle(
                     color: AppColors.textSecondary, fontSize: 12)),
           ],
         ),

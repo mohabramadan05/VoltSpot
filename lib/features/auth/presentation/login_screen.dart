@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/providers/app_providers.dart';
 import '../../../core/theme/app_theme.dart';
 
@@ -28,6 +29,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _signIn() async {
     if (!_formKey.currentState!.validate()) return;
+    final l10n = AppLocalizations.of(context);
     setState(() { _loading = true; _error = null; });
     try {
       await ref.read(authRepositoryProvider).signInWithEmail(
@@ -36,23 +38,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           );
       if (mounted) context.go('/home');
     } catch (e) {
-      setState(() => _error = _friendlyError(e.toString()));
+      setState(() => _error = _friendlyError(e.toString(), l10n));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
-  String _friendlyError(String raw) {
+  String _friendlyError(String raw, AppLocalizations l10n) {
     if (raw.contains('wrong-password') || raw.contains('invalid-credential')) {
-      return 'Incorrect email or password.';
+      return l10n.incorrectCredentials;
     }
-    if (raw.contains('user-not-found')) return 'No account found with this email.';
-    if (raw.contains('too-many-requests')) return 'Too many attempts. Try again later.';
-    return 'Sign in failed. Please try again.';
+    if (raw.contains('user-not-found')) return l10n.noAccountFound;
+    if (raw.contains('too-many-requests')) return l10n.tooManyAttempts;
+    return l10n.signInFailed;
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -77,8 +81,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       child: const Icon(Icons.bolt_rounded, color: AppColors.primary, size: 26),
                     ),
                     const SizedBox(width: 10),
-                    const Text('VoltSpot',
-                        style: TextStyle(
+                    Text(l10n.appName,
+                        style: const TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 22,
                           fontWeight: FontWeight.w800,
@@ -87,16 +91,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ],
                 ),
                 const SizedBox(height: 40),
-                const Text('Welcome back',
-                    style: TextStyle(
+                Text(l10n.welcomeBack,
+                    style: const TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 28,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.5,
                     )),
                 const SizedBox(height: 6),
-                const Text('Sign in to continue charging',
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 14)),
+                Text(l10n.signInToContinue,
+                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 14)),
                 const SizedBox(height: 32),
 
                 if (_error != null) ...[
@@ -121,13 +125,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   controller: _emailCtrl,
                   keyboardType: TextInputType.emailAddress,
                   style: const TextStyle(color: AppColors.textPrimary),
-                  decoration: const InputDecoration(
-                    hintText: 'Email address',
-                    prefixIcon: Icon(Icons.email_outlined, color: AppColors.textMuted, size: 20),
+                  decoration: InputDecoration(
+                    hintText: l10n.emailAddress,
+                    prefixIcon: const Icon(Icons.email_outlined, color: AppColors.textMuted, size: 20),
                   ),
                   validator: (v) {
-                    if (v == null || v.isEmpty) return 'Email is required';
-                    if (!v.contains('@')) return 'Enter a valid email';
+                    if (v == null || v.isEmpty) return l10n.emailRequired;
+                    if (!v.contains('@')) return l10n.enterValidEmail;
                     return null;
                   },
                 ),
@@ -139,7 +143,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   obscureText: _obscure,
                   style: const TextStyle(color: AppColors.textPrimary),
                   decoration: InputDecoration(
-                    hintText: 'Password',
+                    hintText: l10n.password,
                     prefixIcon: const Icon(Icons.lock_outline, color: AppColors.textMuted, size: 20),
                     suffixIcon: IconButton(
                       icon: Icon(
@@ -151,8 +155,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                   ),
                   validator: (v) {
-                    if (v == null || v.isEmpty) return 'Password is required';
-                    if (v.length < 6) return 'Password must be at least 6 characters';
+                    if (v == null || v.isEmpty) return l10n.passwordRequired;
+                    if (v.length < 6) return l10n.passwordMinLength;
                     return null;
                   },
                 ),
@@ -162,7 +166,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: () => context.push('/forgot-password'),
-                    child: const Text('Forgot password?'),
+                    child: Text(l10n.forgotPassword),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -179,7 +183,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             color: AppColors.background,
                           ),
                         )
-                      : const Text('Sign In'),
+                      : Text(l10n.signIn),
                 ),
                 const SizedBox(height: 32),
 
@@ -187,12 +191,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text("Don't have an account? ",
-                        style: TextStyle(color: AppColors.textSecondary, fontSize: 14)),
+                    Text(l10n.dontHaveAccount,
+                        style: const TextStyle(color: AppColors.textSecondary, fontSize: 14)),
                     GestureDetector(
                       onTap: () => context.push('/register'),
-                      child: const Text('Sign Up',
-                          style: TextStyle(
+                      child: Text(l10n.signUp,
+                          style: const TextStyle(
                             color: AppColors.primary,
                             fontSize: 14,
                             fontWeight: FontWeight.w700,

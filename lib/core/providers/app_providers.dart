@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../../features/auth/data/user_model.dart';
@@ -11,6 +12,10 @@ import '../../features/session/data/session_repository.dart';
 import '../../features/wallet/data/wallet_models.dart';
 import '../../features/wallet/data/wallet_repository.dart';
 import '../network/firebase_client.dart';
+
+// ─── Locale ───────────────────────────────────────────────────────────────────
+
+final localeProvider = StateProvider<Locale>((_) => const Locale('en'));
 
 // ─── Core ────────────────────────────────────────────────────────────────────
 

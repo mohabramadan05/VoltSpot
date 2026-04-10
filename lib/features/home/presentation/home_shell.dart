@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/localization/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 
 class HomeShell extends StatelessWidget {
@@ -7,16 +8,18 @@ class HomeShell extends StatelessWidget {
 
   const HomeShell({super.key, required this.navigationShell});
 
-  static const _tabs = [
-    _NavTab(icon: Icons.home_rounded, label: 'Home', path: '/home'),
-    _NavTab(icon: Icons.location_on_rounded, label: 'Map', path: '/home/map'),
-    _NavTab(icon: Icons.bolt_rounded, label: 'Session', path: '/home/session'),
-    _NavTab(icon: Icons.account_balance_wallet_rounded, label: 'Wallet', path: '/home/wallet'),
-    _NavTab(icon: Icons.person_rounded, label: 'Profile', path: '/home/profile'),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
+    final tabs = [
+      _NavTab(icon: Icons.home_rounded,                    label: l10n.navHome),
+      _NavTab(icon: Icons.location_on_rounded,             label: l10n.navMap),
+      _NavTab(icon: Icons.bolt_rounded,                    label: l10n.navSession),
+      _NavTab(icon: Icons.account_balance_wallet_rounded,  label: l10n.navWallet),
+      _NavTab(icon: Icons.person_rounded,                  label: l10n.navProfile),
+    ];
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: navigationShell,
@@ -30,7 +33,7 @@ class HomeShell extends StatelessWidget {
           child: SizedBox(
             height: 60,
             child: Row(
-              children: List.generate(_tabs.length, (i) {
+              children: List.generate(tabs.length, (i) {
                 final selected = navigationShell.currentIndex == i;
                 return Expanded(
                   child: InkWell(
@@ -49,14 +52,14 @@ class HomeShell extends StatelessWidget {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Icon(
-                            _tabs[i].icon,
+                            tabs[i].icon,
                             size: 22,
                             color: selected ? AppColors.primary : AppColors.textMuted,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          _tabs[i].label,
+                          tabs[i].label,
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
@@ -79,6 +82,5 @@ class HomeShell extends StatelessWidget {
 class _NavTab {
   final IconData icon;
   final String label;
-  final String path;
-  const _NavTab({required this.icon, required this.label, required this.path});
+  const _NavTab({required this.icon, required this.label});
 }
