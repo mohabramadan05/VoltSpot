@@ -105,7 +105,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                   ),
                   const SizedBox(height: 20),
                   const Text(
-                    'VoltSpot',
+                    'EV AIRX',
                     style: TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 32,

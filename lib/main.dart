@@ -40,7 +40,7 @@ class VoltSpotApp extends ConsumerWidget {
     final locale = ref.watch(localeProvider);
 
     return MaterialApp.router(
-      title: 'VoltSpot',
+      title: 'EV AIRX',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
       routerConfig: router,

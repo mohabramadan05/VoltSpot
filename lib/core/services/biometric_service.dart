@@ -21,7 +21,7 @@ class BiometricService {
   Future<bool> authenticate() async {
     try {
       return await _auth.authenticate(
-        localizedReason: 'Authenticate to access VoltSpot',
+        localizedReason: 'Authenticate to access EV AIRX',
         options: const AuthenticationOptions(
           biometricOnly: false,
           stickyAuth: true,

@@ -15,7 +15,7 @@ class AppLocalizations {
   // ─── General ───────────────────────────────────────────────────────────────
   String get cancel       => isAr ? 'إلغاء'              : 'Cancel';
   String get save         => isAr ? 'حفظ'                : 'Save';
-  String get appName      => 'VoltSpot';
+  String get appName      => 'EV AIRX';
 
   // ─── Bottom Navigation ─────────────────────────────────────────────────────
   String get navHome      => isAr ? 'الرئيسية'           : 'Home';
@@ -44,7 +44,7 @@ class AppLocalizations {
 
   // ─── Auth – Register ───────────────────────────────────────────────────────
   String get createAccount          => isAr ? 'إنشاء حساب'                                   : 'Create Account';
-  String get joinVoltSpot           => isAr ? 'انضم لـ VoltSpot وابدأ الشحن بذكاء'           : 'Join VoltSpot and start charging smarter';
+  String get joinVoltSpot           => isAr ? 'انضم لـ EV AIRX وابدأ الشحن بذكاء'           : 'Join EV AIRX and start charging smarter';
   String get fullName               => isAr ? 'الاسم بالكامل'                                  : 'Full name';
   String get confirmPassword        => isAr ? 'تأكيد كلمة المرور'                              : 'Confirm password';
   String get nameRequired           => isAr ? 'الاسم مطلوب'                                    : 'Name is required';
@@ -136,7 +136,7 @@ class AppLocalizations {
 
   // ─── Session ───────────────────────────────────────────────────────────────
   String get noActiveSession        => isAr ? 'لا توجد جلسة نشطة'                             : 'No Active Session';
-  String get findVoltSpotStation    => isAr ? 'ابحث عن محطة VoltSpot وابدأ شحن سيارتك لاسلكياً.' : 'Find a VoltSpot station and start charging your EV wirelessly.';
+  String get findVoltSpotStation    => isAr ? 'ابحث عن محطة EV AIRX وابدأ شحن سيارتك لاسلكياً.' : 'Find an EV AIRX station and start charging your EV wirelessly.';
   String get findAStation           => isAr ? 'ابحث عن محطة'           : 'Find a Station';
   String get sessionHistory         => isAr ? 'سجل الجلسات'            : 'Session History';
   String get errorLoadingSession    => isAr ? 'خطأ في تحميل الجلسة'    : 'Error loading session';
